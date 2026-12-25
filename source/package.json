@@ -1,0 +1,23 @@
+{
+  "name": "sampro-chess",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "esbuild": "^0.21.5",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "stockfish.js": "^10.0.2",
+    "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "chess.js": "^0.13.4",
+    "puppeteer-core": "^23.11.1"
+  }
+}

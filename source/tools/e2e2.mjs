@@ -1,0 +1,46 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox','--disable-gpu','--disable-dev-shm-usage'] });
+const p = await b.newPage();
+const errs = []; p.on('pageerror', e => errs.push('PE:'+e.message.slice(0,150)));
+p.on('console', m => { if (m.type()==='error') errs.push('CE:'+m.text().slice(0,150)); });
+await p.setViewport({ width: 1366, height: 768 });
+await p.goto('file:///workspace/sampro-chess/dist/index.html', { waitUntil: 'load' });
+await new Promise(r=>setTimeout(r,800));
+const log=(...a)=>console.log(...a);
+const rail = await p.$$('.rail button');
+await rail[3].click(); await new Promise(r=>setTimeout(r,900));
+await p.click('[data-sq="e2"]'); await new Promise(r=>setTimeout(r,150)); await p.click('[data-sq="e4"]');
+await new Promise(r=>setTimeout(r,4000));
+await p.click('[data-sq="d2"]'); await new Promise(r=>setTimeout(r,150)); await p.click('[data-sq="d4"]');
+await new Promise(r=>setTimeout(r,4000));
+log('moves:', await p.$$eval('.movelist td', t=>t.map(x=>x.textContent).filter(Boolean).join(' ')));
+const btns = await p.$$('.board-tools .btn');
+for (const btn of btns) { const t = await p.evaluate(e=>e.textContent, btn); if (t.includes('احفظ')) { await btn.click(); break; } }
+await new Promise(r=>setTimeout(r,500));
+log('saved games:', await p.evaluate(()=>{ const d=JSON.parse(localStorage.getItem('sampro-chess-academy-v1')); return d.profiles[0].games.length; }));
+await p.screenshot({ path: '/downloads/v4-play.png' });
+await rail[4].click(); await new Promise(r=>setTimeout(r,900));
+const ab = await p.$$('.lesson-head .btn');
+for (const btn of ab) { const t = await p.evaluate(e=>e.textContent, btn); if (t.includes('ابدأ التحليل')) { await btn.click(); break; } }
+await new Promise(r=>setTimeout(r,9000));
+log('analysis rows:', await p.$$eval('.movelist tr', r=>r.length));
+await p.screenshot({ path: '/downloads/v4-analyze2.png' });
+await rail[2].click(); await new Promise(r=>setTimeout(r,600));
+const cards = await p.$$('.puzzle-card'); await cards[0].click(); await new Promise(r=>setTimeout(r,600));
+await p.click('[data-sq="a1"]'); await new Promise(r=>setTimeout(r,150)); await p.click('[data-sq="a8"]');
+await new Promise(r=>setTimeout(r,600));
+log('puzzle feedback:', await p.$eval('.feedback', e=>e.className).catch(()=>'none'));
+await p.screenshot({ path: '/downloads/v4-puzzle.png' });
+await rail[5].click(); await new Promise(r=>setTimeout(r,600));
+log('lab validity:', await p.$eval('.feedback', e=>e.className).catch(()=>'none'));
+await p.screenshot({ path: '/downloads/v4-lab.png' });
+await rail[8].click(); await new Promise(r=>setTimeout(r,600));
+log('teacher rows:', await p.$$eval('table.data tbody tr', r=>r.length));
+await p.screenshot({ path: '/downloads/v4-teacher.png' });
+const tb = await p.$$('.lesson-head .btn');
+for (const btn of tb) { const t = await p.evaluate(e=>e.textContent, btn); if (t.includes('ادخل وضع العرض')) { await btn.click(); break; } }
+await new Promise(r=>setTimeout(r,600));
+log('projector class:', await p.evaluate(()=>document.body.classList.contains('projector')));
+await p.screenshot({ path: '/downloads/v4-projector.png' });
+log('errors:', errs.length?errs.slice(0,5):'none');
+await b.close();

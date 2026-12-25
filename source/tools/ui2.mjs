@@ -1,0 +1,22 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox','--disable-gpu','--disable-dev-shm-usage'] });
+const p = await b.newPage();
+const errs = [];
+p.on('pageerror', e => errs.push(e.message.slice(0,200)));
+p.on('console', m => { if (m.type()==='error') errs.push('c:'+m.text().slice(0,160)); });
+await p.setViewport({ width: 1366, height: 768 });
+await p.goto('file:///workspace/sampro-chess/dist/index.html', { waitUntil: 'load' });
+await new Promise(r=>setTimeout(r,1200));
+await p.screenshot({ path: '/downloads/v2-home.png' });
+console.log('kingdoms:', await p.$$eval('.kingdom', els => els.length));
+// open first lesson
+await p.click('.kingdom');
+await new Promise(r=>setTimeout(r,600));
+await p.screenshot({ path: '/downloads/v2-level.png' });
+await p.click('.puzzle-card');
+await new Promise(r=>setTimeout(r,800));
+await p.screenshot({ path: '/downloads/v2-lesson.png' });
+const phases = await p.$$eval('.phases span', els => els.map(e=>e.textContent).join(' | '));
+console.log('phases:', phases);
+console.log('errors:', errs.length ? errs.slice(0,5) : 'none');
+await b.close();

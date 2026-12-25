@@ -1,0 +1,25 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox','--disable-gpu','--disable-dev-shm-usage'] });
+const p = await b.newPage();
+p.on('console', m => console.log('PAGE:', m.text().slice(0,160)));
+await p.goto('file:///workspace/sampro-chess/dist/index.html', { waitUntil: 'load' });
+await new Promise(r=>setTimeout(r,600));
+const out = await p.evaluate(async () => {
+  const msgs = [];
+  const w = new Worker(URL.createObjectURL(new Blob([window.__STOCKFISH_SRC__], {type:'text/javascript'})));
+  w.onmessage = e => msgs.push(String(e.data).slice(0,60));
+  w.postMessage('uci');
+  w.postMessage('setoption name Hash value 16');
+  w.postMessage('setoption name Threads value 1');
+  w.postMessage('isready');
+  await new Promise(r => setTimeout(r, 2500));
+  const before = msgs.length;
+  w.postMessage('setoption name MultiPV value 1');
+  w.postMessage('setoption name Skill Level value 20');
+  w.postMessage('position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+  w.postMessage('go depth 4');
+  await new Promise(r => setTimeout(r, 6000));
+  return { before, total: msgs.length, tail: msgs.slice(-6) };
+});
+console.log(JSON.stringify(out, null, 1));
+await b.close();
